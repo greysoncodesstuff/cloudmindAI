@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudMind AI - Free Unlimited Cloud Chatbot</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            500: '#10b981',
+                            600: '#059669',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Marked.js for Markdown parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Highlight.js for code syntax highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.3); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(156, 163, 175, 0.5); }
+        
+        .message-content pre { background-color: #0b0f19; color: #e2e8f0; padding: 1rem; border-radius: 0.5rem; margin-top: 0.75rem; margin-bottom: 0.75rem; overflow-x: auto; border: 1px solid rgba(255,255,255,0.08); }
+        .message-content code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.875rem; }
+        .message-content p { margin-bottom: 0.75rem; line-height: 1.6; }
+        .message-content p:last-child { margin-bottom: 0; }
+        .message-content ul { list-style-type: disc; margin-left: 1.5rem; margin-bottom: 0.75rem; }
+        .message-content ol { list-style-type: decimal; margin-left: 1.5rem; margin-bottom: 0.75rem; }
+        .message-content blockquote { border-left: 3px solid #10b981; padding-left: 1rem; color: #94a3b8; font-style: italic; margin: 0.75rem 0; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen flex overflow-hidden">
+
+    <!-- Mobile Sidebar Overlay Backdrop -->
+    <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-950/60 z-20 hidden md:hidden backdrop-blur-sm"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="bg-slate-900 border-r border-slate-800 w-72 flex flex-col transition-transform duration-300 z-30 md:relative absolute inset-y-0 left-0 -translate-x-full md:translate-x-0">
+        <!-- Sidebar Header -->
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-tr from-emerald-500 to-teal-400 p-2 rounded-xl text-slate-950 font-bold shadow-lg shadow-emerald-500/10">
+                    <i class="fa-solid fa-cloud text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-sm tracking-tight text-white">CloudMind AI</h1>
+                    <p class="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5 mt-0.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Free & Unlimited
+                    </p>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-white p-1 rounded-lg">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- New Chat Button -->
+        <div class="p-3">
+            <button onclick="createNewChat()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2.5 px-4 rounded-xl transition flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/20 text-sm">
+                <i class="fa-solid fa-plus text-xs"></i>
+                <span>New Chat</span>
+            </button>
+        </div>
+
+        <!-- Chat History List -->
+        <div class="flex-1 overflow-y-auto px-3 py-2 space-y-1" id="chatHistoryList">
+            <!-- Populated via JavaScript -->
+        </div>
+
+        <!-- Sidebar Footer -->
+        <div class="p-3 border-t border-slate-800 bg-slate-900/50">
+            <div class="flex items-center justify-between text-xs text-slate-400 px-2 py-1">
+                <span class="flex items-center gap-1.5 text-[11px]">
+                    <i class="fa-solid fa-bolt text-amber-400"></i> Public Cloud LLM
+                </span>
+                <span class="bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded text-[10px]">No API Key</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Chat Container -->
+    <main class="flex-1 flex flex-col h-full relative overflow-hidden bg-slate-950">
+        <!-- Top Navbar -->
+        <header class="h-14 border-b border-slate-800 bg-slate-900/80 backdrop-blur-md flex items-center justify-between px-4 z-10">
+            <div class="flex items-center space-x-3">
+                <button onclick="toggleSidebar()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-bars text-lg"></i>
+                </button>
+                <div class="flex items-center space-x-2 truncate">
+                    <span id="currentChatTitle" class="font-semibold text-sm text-slate-200 truncate max-w-xs md:max-w-md">New Conversation</span>
+                    <span class="hidden sm:inline-block text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-medium">Cloud Active</span>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button onclick="clearCurrentChat()" title="Clear Chat Messages" class="text-slate-400 hover:text-rose-400 p-2 rounded-lg hover:bg-slate-800 transition text-sm">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Messages Scroll Area -->
+        <div id="chatContainer" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+            <!-- Welcome View (Shown when chat is empty) -->
+            <div id="welcomeState" class="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto py-12">
+                <div class="w-16 h-16 bg-gradient-to-tr from-emerald-500 to-teal-400 rounded-2xl flex items-center justify-center text-slate-950 text-2xl shadow-xl shadow-emerald-500/10 mb-4 animate-bounce">
+                    <i class="fa-solid fa-cloud-bolt"></i>
+                </div>
+                <h2 class="text-xl font-bold text-white mb-2">How can CloudMind assist you?</h2>
+                <p class="text-sm text-slate-400 mb-6">Enjoy instant, unlimited AI chat hosted securely in the cloud. No API keys or signups needed.</p>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full text-left">
+                    <button onclick="sendPresetPrompt('Explain how black holes work in simple terms')" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800/80 border border-slate-800 text-xs text-slate-300 transition flex items-center space-x-2.5 group">
+                        <i class="fa-solid fa-meteor text-emerald-400 group-hover:scale-110 transition-transform"></i>
+                        <span class="truncate">How black holes work</span>
+                    </button>
+                    <button onclick="sendPresetPrompt('Write a Python function to check if a string is a palindrome')" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800/80 border border-slate-800 text-xs text-slate-300 transition flex items-center space-x-2.5 group">
+                        <i class="fa-solid fa-code text-emerald-400 group-hover:scale-110 transition-transform"></i>
+                        <span class="truncate">Python palindrome function</span>
+                    </button>
+                    <button onclick="sendPresetPrompt('Give me 3 healthy meal prep ideas for busy weekdays')" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800/80 border border-slate-800 text-xs text-slate-300 transition flex items-center space-x-2.5 group">
+                        <i class="fa-solid fa-utensils text-emerald-400 group-hover:scale-110 transition-transform"></i>
+                        <span class="truncate">Healthy meal prep ideas</span>
+                    </button>
+                    <button onclick="sendPresetPrompt('Help me outline a sci-fi short story about time dilation')" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800/80 border border-slate-800 text-xs text-slate-300 transition flex items-center space-x-2.5 group">
+                        <i class="fa-solid fa-book-open text-emerald-400 group-hover:scale-110 transition-transform"></i>
+                        <span class="truncate">Sci-fi story outline</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Form Footer -->
+        <div class="p-4 bg-slate-950 border-t border-slate-800/80">
+            <div class="max-w-4xl mx-auto relative">
+                <form id="chatForm" onsubmit="handleFormSubmit(event)" class="relative flex items-center">
+                    <textarea 
+                        id="userInput" 
+                        rows="1" 
+                        placeholder="Type a message to CloudMind..." 
+                        class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-4 pr-14 py-3.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 resize-none max-h-36 shadow-inner"
+                        onkeydown="handleKeyDown(event)"
+                        oninput="autoResize(this)"
+                    ></textarea>
+                    <button 
+                        type="submit" 
+                        id="sendButton"
+                        class="absolute right-2.5 bg-emerald-600 hover:bg-emerald-500 text-white w-9 h-9 rounded-lg flex items-center justify-center transition shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                        <i class="fa-solid fa-arrow-up text-sm"></i>
+                    </button>
+                </form>
+                <div class="flex items-center justify-between mt-2 px-1 text-[11px] text-slate-500">
+                    <span>Press Enter to send, Shift + Enter for new line.</span>
+                    <span>Free Cloud LLM powered by public endpoints.</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Application Script -->
+    <script>
+        let chats = JSON.parse(localStorage.getItem('cloudmind_chats')) || [];
+        let currentChatId = localStorage.getItem('cloudmind_current_id') || null;
+        let messages = [];
+
+        const chatContainer = document.getElementById('chatContainer');
+        const welcomeState = document.getElementById('welcomeState');
+        const chatHistoryList = document.getElementById('chatHistoryList');
+        const userInput = document.getElementById('userInput');
+        const sendButton = document.getElementById('sendButton');
+        const currentChatTitle = document.getElementById('currentChatTitle');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderChatHistory();
+            if (chats.length > 0) {
+                if (!currentChatId || !chats.find(c => c.id === currentChatId)) {
+                    currentChatId = chats[0].id;
+                }
+                loadChat(currentChatId);
+            } else {
+                createNewChat();
+            }
+        });
+
+        function toggleSidebar() {
+            sidebar.classList.toggle('-translate-x-full');
+            sidebarBackdrop.classList.toggle('hidden');
+        }
+
+        function createNewChat() {
+            const newChat = {
+                id: 'chat_' + Date.now(),
+                title: 'New Conversation',
+                messages: []
+            };
+            chats.unshift(newChat);
+            currentChatId = newChat.id;
+            saveState();
+            renderChatHistory();
+            loadChat(currentChatId);
+            if (window.innerWidth < 768) {
+                toggleSidebar();
+            }
+        }
+
+        function loadChat(id) {
+            currentChatId = id;
+            saveState();
+            const chat = chats.find(c => c.id === id);
+            if (!chat) return;
+            messages = chat.messages;
+            currentChatTitle.textContent = chat.title;
+            renderMessages();
+            renderChatHistory();
+        }
+
+        function saveState() {
+            localStorage.setItem('cloudmind_chats', JSON.stringify(chats));
+            localStorage.setItem('cloudmind_current_id', currentChatId);
+        }
+
+        function renderChatHistory() {
+            chatHistoryList.innerHTML = '';
+            chats.forEach(chat => {
+                const isActive = chat.id === currentChatId;
+                const div = document.createElement('div');
+                div.className = `group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm cursor-pointer transition ${isActive ? 'bg-emerald-500/10 text-emerald-400 font-medium border border-emerald-500/20' : 'text-slate-300 hover:bg-slate-900 hover:text-white'}`;
+                div.innerHTML = `
+                    <div class="flex items-center space-x-2.5 truncate flex-1" onclick="loadChat('${chat.id}')">
+                        <i class="fa-regular fa-message text-xs ${isActive ? 'text-emerald-400' : 'text-slate-500'}"></i>
+                        <span class="truncate">${escapeHtml(chat.title)}</span>
+                    </div>
+                    <button onclick="deleteChat(event, '${chat.id}')" class="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-rose-400 p-1 transition">
+                        <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                `;
+                chatHistoryList.appendChild(div);
+            });
+        }
+
+        function deleteChat(event, id) {
+            event.stopPropagation();
+            chats = chats.filter(c => c.id !== id);
+            if (chats.length === 0) {
+                createNewChat();
+            } else if (currentChatId === id) {
+                loadChat(chats[0].id);
+            } else {
+                saveState();
+                renderChatHistory();
+            }
+        }
+
+        function clearCurrentChat() {
+            const chat = chats.find(c => c.id === currentChatId);
+            if (chat) {
+                chat.messages = [];
+                chat.title = 'New Conversation';
+                messages = [];
+                saveState();
+                renderMessages();
+                renderChatHistory();
+            }
+        }
+
+        function renderMessages() {
+            const existingMessages = chatContainer.querySelectorAll('.message-bubble');
+            existingMessages.forEach(el => el.remove());
+
+            if (messages.length === 0) {
+                welcomeState.style.display = 'flex';
+                return;
+            } else {
+                welcomeState.style.display = 'none';
+            }
+
+            messages.forEach((msg, index) => {
+                appendMessageNode(msg.role, msg.content);
+            });
+            scrollToBottom();
+        }
+
+        function appendMessageNode(role, content) {
+            const isUser = role === 'user';
+            const wrapper = document.createElement('div');
+            wrapper.className = `message-bubble flex w-full ${isUser ? 'justify-end' : 'justify-start'} mb-4`;
+
+            const inner = document.createElement('div');
+            inner.className = `flex max-w-3xl space-x-3 ${isUser ? 'flex-row-reverse space-x-reverse' : 'flex-row'}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = `w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-sm ${isUser ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-800 text-emerald-400'}`;
+            avatar.innerHTML = isUser ? '<i class="fa-solid fa-user text-xs"></i>' : '<i class="fa-solid fa-cloud text-xs"></i>';
+
+            const bubble = document.createElement('div');
+            bubble.className = `message-content rounded-2xl px-4 py-3 text-sm leading-relaxed ${isUser ? 'bg-emerald-600 text-white rounded-tr-sm' : 'bg-slate-900 border border-slate-800 text-slate-100 rounded-tl-sm shadow-md'}`;
+            
+            if (isUser) {
+                bubble.textContent = content;
+            } else {
+                bubble.innerHTML = marked.parse(content);
+                setTimeout(() => {
+                    bubble.querySelectorAll('pre code').forEach((block) => {
+                        hljs.highlightElement(block);
+                    });
+                }, 0);
+            }
+
+            inner.appendChild(avatar);
+            inner.appendChild(bubble);
+            wrapper.appendChild(inner);
+            chatContainer.appendChild(wrapper);
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 150) + 'px';
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                document.getElementById('chatForm').requestSubmit();
+            }
+        }
+
+        function sendPresetPrompt(promptText) {
+            userInput.value = promptText;
+            autoResize(userInput);
+            document.getElementById('chatForm').requestSubmit();
+        }
+
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            sendButton.disabled = true;
+
+            messages.push({ role: 'user', content: text });
+            
+            const currentChat = chats.find(c => c.id === currentChatId);
+            if (currentChat && currentChat.title === 'New Conversation') {
+                currentChat.title = text.length > 30 ? text.substring(0, 30) + '...' : text;
+                currentChatTitle.textContent = currentChat.title;
+            }
+
+            saveState();
+            renderMessages();
+            renderChatHistory();
+
+            const loadingId = 'loading_' + Date.now();
+            const loadingWrapper = document.createElement('div');
+            loadingWrapper.id = loadingId;
+            loadingWrapper.className = 'message-bubble flex w-full justify-start mb-4';
+            loadingWrapper.innerHTML = `
+                <div class="flex max-w-3xl space-x-3 flex-row">
+                    <div class="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-sm bg-slate-900 border border-slate-800 text-emerald-400">
+                        <i class="fa-solid fa-cloud text-xs animate-pulse"></i>
+                    </div>
+                    <div class="message-content rounded-2xl px-4 py-3 text-sm bg-slate-900 border border-slate-800 text-slate-300 rounded-tl-sm flex items-center space-x-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce"></span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce [animation-delay:0.2s]"></span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce [animation-delay:0.4s]"></span>
+                    </div>
+                </div>
+            `;
+            chatContainer.appendChild(loadingWrapper);
+            scrollToBottom();
+
+            try {
+                const apiMessages = messages.map(m => ({ role: m.role, content: m.content }));
+                
+                const response = await fetch('https://text.pollinations.ai/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        messages: apiMessages,
+                        model: 'openai',
+                        jsonMode: false
+                    })
+                });
+
+                if (!response.ok) throw new Error('Cloud network request failed.');
+                const responseText = await response.text();
+
+                document.getElementById(loadingId).remove();
+                messages.push({ role: 'assistant', content: responseText });
+                saveState();
+                renderMessages();
+            } catch (error) {
+                console.error(error);
+                document.getElementById(loadingId).remove();
+                
+                try {
+                    const fallbackRes = await fetch(`https://text.pollinations.ai/${encodeURIComponent(text)}`);
+                    const fallbackText = await fallbackRes.text();
+                    
+                    messages.push({ role: 'assistant', content: fallbackText });
+                    saveState();
+                    renderMessages();
+                } catch (err) {
+                    messages.push({ role: 'assistant', content: '⚠️ The cloud AI service is temporarily busy. Please try sending your message again.' });
+                    saveState();
+                    renderMessages();
+                }
+            } finally {
+                sendButton.disabled = false;
+                userInput.focus();
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
